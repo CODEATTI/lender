@@ -1,0 +1,1 @@
+import{o as i,c as r,d as c,u as d,a as e,s as b}from"./index-8mndx2X3.js";const p=(s,o)=>i(r(c,s),n=>{const u=n.docs.map(a=>({id:a.id,...a.data()}));o(u)}),l=async(s,o,t)=>{await b(e(c,s,o),t,{merge:!0})},D=async(s,o,t)=>{await d(e(c,s,o),t)};export{l as setDocument,p as subscribeToCollection,D as updateDocument};
