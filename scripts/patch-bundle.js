@@ -73,6 +73,15 @@ if (bundle.includes(legacyFallbackProfile)) {
 
 const replacements = [
   {
+    name: "track product upload progress",
+    search:
+      "[isPublishing,setIsPublishing]=ie.useState(!1),[H,N]=ie.useState([])",
+    replace:
+      "[isPublishing,setIsPublishing]=ie.useState(!1),[uploadProgress,setUploadProgress]=ie.useState(0),[H,N]=ie.useState([])",
+    doneMarker:
+      "[uploadProgress,setUploadProgress]=ie.useState(0),[H,N]=ie.useState([])",
+  },
+  {
     name: "start product uploads without placeholders",
     search:
       '[H,N]=ie.useState(["https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80"])',
@@ -86,7 +95,7 @@ const replacements = [
     replace:
       '[P,M]=ie.useState(""),[pickupCoordinates,setPickupCoordinates]=ie.useState(null),[isPublishing,setIsPublishing]=ie.useState(!1),[H,N]=ie.useState([])',
     doneMarker:
-      '[P,M]=ie.useState(""),[pickupCoordinates,setPickupCoordinates]=ie.useState(null),[isPublishing,setIsPublishing]=ie.useState(!1),[H,N]=ie.useState([])',
+      '[P,M]=ie.useState(""),[pickupCoordinates,setPickupCoordinates]=ie.useState(null),[isPublishing,setIsPublishing]=ie.useState(!1),[uploadProgress,setUploadProgress]=ie.useState(0),[H,N]=ie.useState([])',
   },
   {
     name: "remove sample product photo choices",
@@ -153,6 +162,22 @@ const replacements = [
     doneMarker: "Y=async()=>{if(isPublishing)return;",
   },
   {
+    name: "reset product upload progress",
+    search: "setIsPublishing(!0);try{const images=await uploadProductImages",
+    replace:
+      "setIsPublishing(!0);setUploadProgress(0);try{const images=await uploadProductImages",
+    doneMarker:
+      "setIsPublishing(!0);setUploadProgress(0);try{const images=await uploadProductImages",
+  },
+  {
+    name: "report product upload progress",
+    search: "uploadProductImages(H,a.id)",
+    replace:
+      "uploadProductImages(H,a.id,percent=>setUploadProgress(percent))",
+    doneMarker:
+      "uploadProductImages(H,a.id,percent=>setUploadProgress(percent))",
+  },
+  {
     name: "remove required meetup location check when publishing",
     search:
       'if(!P.trim()||!pickupCoordinates){alert("Enter a public meetup name and select its map pin.");return}',
@@ -165,7 +190,7 @@ const replacements = [
       'if(!pickupCoordinates){alert("Select a pickup point on the map.");return}',
     replace: "",
     doneMarker:
-      'if(H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}setIsPublishing(!0);try',
+      'if(H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}setIsPublishing(!0);setUploadProgress(0);try',
   },
   {
     name: "make photo removal touch accessible",
@@ -182,6 +207,14 @@ const replacements = [
     replace:
       'id:"publish-product-btn",onClick:Y,disabled:isPublishing,className:"py-3 px-6 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-lg shadow-emerald-600/30 flex items-center gap-2 disabled:opacity-50",children:[h.jsx(PB,{className:"w-4 h-4"}),h.jsx("span",{children:isPublishing?"Uploading...":"Publish Product"})]',
     doneMarker: 'id:"publish-product-btn",onClick:Y,disabled:isPublishing',
+  },
+  {
+    name: "show product upload progress",
+    search: 'children:isPublishing?"Uploading...":"Publish Product"',
+    replace:
+      'children:isPublishing?"Uploading "+uploadProgress+"%...":"Publish Product"',
+    doneMarker:
+      'children:isPublishing?"Uploading "+uploadProgress+"%...":"Publish Product"',
   },
   {
     name: "copy meetup pin into rental requests",

@@ -1,9 +1,14 @@
-import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import {
+  deleteObject,
+  getDownloadURL,
+  ref,
+  uploadBytesResumable,
+} from "firebase/storage";
 import { auth, storage } from "../firebase.js";
 
 const MAX_SOURCE_SIZE = 10 * 1024 * 1024;
-const MAX_COMPRESSED_SIZE = 2 * 1024 * 1024;
-const MAX_DIMENSION = 1600;
+const MAX_COMPRESSED_SIZE = 1024 * 1024;
+const MAX_DIMENSION = 1280;
 
 function loadImage(file) {
   return new Promise((resolve, reject) => {
@@ -31,33 +36,39 @@ function readAsDataUrl(blob) {
   });
 }
 
-function compressImage(image) {
-  const scale = Math.min(1, MAX_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight));
+async function compressImage(image) {
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.naturalWidth * scale);
-  canvas.height = Math.round(image.naturalHeight * scale);
-
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Image processing is unavailable in this browser.");
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  let scale = Math.min(
+    1,
+    MAX_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight),
+  );
 
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error("Could not compress an image. Please try another file."));
-          return;
-        }
-        if (blob.size > MAX_COMPRESSED_SIZE) {
-          reject(new Error("An image is still too large after compression (maximum 2 MB)."));
-          return;
-        }
-        resolve(blob);
-      },
-      "image/webp",
-      0.84,
-    );
-  });
+  for (const quality of [0.78, 0.72, 0.66, 0.6]) {
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (result) => {
+          if (!result) {
+            reject(new Error("Could not compress an image. Please try another file."));
+            return;
+          }
+          resolve(result);
+        },
+        "image/webp",
+        quality,
+      );
+    });
+
+    if (blob.size <= MAX_COMPRESSED_SIZE) return blob;
+    scale *= 0.85;
+  }
+
+  throw new Error("An image is still too large after compression (maximum 1 MB).");
 }
 
 export async function prepareProductImageFiles(files, existingCount) {
@@ -86,7 +97,7 @@ export async function prepareProductImageFiles(files, existingCount) {
   return prepared;
 }
 
-export async function uploadProductImages(imageDataUrls, userId) {
+export async function uploadProductImages(imageDataUrls, userId, onProgress = () => {}) {
   if (imageDataUrls.length !== 3) {
     throw new Error("Exactly three product images are required.");
   }
@@ -96,7 +107,7 @@ export async function uploadProductImages(imageDataUrls, userId) {
 
   const uploadedRefs = [];
   try {
-    const results = await Promise.allSettled(
+    const blobs = await Promise.all(
       imageDataUrls.map(async (imageDataUrl) => {
         const response = await fetch(imageDataUrl);
         if (!response.ok) throw new Error("Could not read a prepared product image.");
@@ -104,15 +115,41 @@ export async function uploadProductImages(imageDataUrls, userId) {
         if (!["image/webp", "image/jpeg", "image/png"].includes(blob.type)) {
           throw new Error("A prepared product image has an unsupported format.");
         }
+        return blob;
+      }),
+    );
+    const totalBytes = blobs.reduce((total, blob) => total + blob.size, 0);
+    const transferredBytes = blobs.map(() => 0);
 
+    const results = await Promise.allSettled(
+      blobs.map(async (blob, index) => {
         const imageRef = ref(storage, `product-images/${userId}/${crypto.randomUUID()}`);
-        const snapshot = await uploadBytes(imageRef, blob, { contentType: blob.type });
-        uploadedRefs.push(snapshot.ref);
-        return getDownloadURL(snapshot.ref);
+        const uploadedRef = await new Promise((resolve, reject) => {
+          const task = uploadBytesResumable(imageRef, blob, {
+            contentType: blob.type,
+          });
+          task.on(
+            "state_changed",
+            (snapshot) => {
+              transferredBytes[index] = snapshot.bytesTransferred;
+              const progress = Math.round(
+                (transferredBytes.reduce((total, bytes) => total + bytes, 0) /
+                  totalBytes) *
+                  100,
+              );
+              onProgress(progress);
+            },
+            reject,
+            () => resolve(task.snapshot.ref),
+          );
+        });
+        uploadedRefs.push(uploadedRef);
+        return getDownloadURL(uploadedRef);
       }),
     );
     const failedResult = results.find((result) => result.status === "rejected");
     if (failedResult) throw failedResult.reason;
+    onProgress(100);
     return results.map((result) => result.value);
   } catch (error) {
     const cleanupResults = await Promise.allSettled(uploadedRefs.map(deleteObject));
