@@ -96,21 +96,24 @@ export async function uploadProductImages(imageDataUrls, userId) {
 
   const uploadedRefs = [];
   try {
-    const urls = [];
-    for (const imageDataUrl of imageDataUrls) {
-      const response = await fetch(imageDataUrl);
-      if (!response.ok) throw new Error("Could not read a prepared product image.");
-      const blob = await response.blob();
-      if (!["image/webp", "image/jpeg", "image/png"].includes(blob.type)) {
-        throw new Error("A prepared product image has an unsupported format.");
-      }
+    const results = await Promise.allSettled(
+      imageDataUrls.map(async (imageDataUrl) => {
+        const response = await fetch(imageDataUrl);
+        if (!response.ok) throw new Error("Could not read a prepared product image.");
+        const blob = await response.blob();
+        if (!["image/webp", "image/jpeg", "image/png"].includes(blob.type)) {
+          throw new Error("A prepared product image has an unsupported format.");
+        }
 
-      const imageRef = ref(storage, `product-images/${userId}/${crypto.randomUUID()}`);
-      const snapshot = await uploadBytes(imageRef, blob, { contentType: blob.type });
-      uploadedRefs.push(snapshot.ref);
-      urls.push(await getDownloadURL(snapshot.ref));
-    }
-    return urls;
+        const imageRef = ref(storage, `product-images/${userId}/${crypto.randomUUID()}`);
+        const snapshot = await uploadBytes(imageRef, blob, { contentType: blob.type });
+        uploadedRefs.push(snapshot.ref);
+        return getDownloadURL(snapshot.ref);
+      }),
+    );
+    const failedResult = results.find((result) => result.status === "rejected");
+    if (failedResult) throw failedResult.reason;
+    return results.map((result) => result.value);
   } catch (error) {
     const cleanupResults = await Promise.allSettled(uploadedRefs.map(deleteObject));
     cleanupResults.forEach((result) => {
