@@ -8,7 +8,7 @@ let bundle = readFileSync(bundlePath, "utf8");
 
 const featureImports = `import { mountGoogleMap } from "../src/google-maps.js";
 import { prepareProductImageFiles, uploadProductImages } from "../src/product-images.js";
-function LendLoopMap({coordinates,address,onSelect,readOnly=!1}){const e=ie.useRef(null),t=ie.useRef(onSelect),[r,a]=ie.useState("");t.current=onSelect;ie.useEffect(()=>{let l=!1,u;return mountGoogleMap(e.current,{coordinates,address,onSelect:m=>{!l&&t.current&&t.current(m)},readOnly}).then(m=>{l?m():u=m}).catch(m=>{!l&&a(m.message)}),()=>{l=!0,u&&u()}},[]);return h.jsxs("div",{className:"space-y-2",children:[h.jsx("div",{ref:e,role:"region","aria-label":"Interactive meetup location map",className:"h-56 w-full rounded-xl border border-zinc-200 dark:border-zinc-700 overflow-hidden"}),r?h.jsx("p",{role:"alert",className:"text-xs text-amber-700 dark:text-amber-300",children:r}):!readOnly&&h.jsx("p",{className:"text-[11px] text-zinc-500",children:coordinates?"Pin selected. Move it if needed. This exact point will appear on the public listing.":"Choose a public meetup point; this exact pin will appear to borrowers. Click the map to place it in Chennai or nearby suburbs."})]})}
+function LendLoopMap({coordinates,address,onSelect,readOnly=!1}){const e=ie.useRef(null),t=ie.useRef(onSelect),[r,a]=ie.useState("");t.current=onSelect;ie.useEffect(()=>{let l=!1,u;return mountGoogleMap(e.current,{coordinates,address,onSelect:m=>{!l&&t.current&&t.current(m)},readOnly}).then(m=>{l?m():u=m}).catch(m=>{!l&&a(m.message)}),()=>{l=!0,u&&u()}},[]);return h.jsxs("div",{className:"space-y-2",children:[h.jsx("div",{ref:e,role:"region","aria-label":"Interactive meetup location map",className:"h-56 w-full rounded-xl border border-zinc-200 dark:border-zinc-700 overflow-hidden"}),r?h.jsx("p",{role:"alert",className:"text-xs text-amber-700 dark:text-amber-300",children:r}):!readOnly&&h.jsx("p",{className:"text-[11px] text-zinc-500",children:coordinates?"Pin selected. Move it if needed. This exact point will appear on the public listing.":"Map pin is optional while location services are unavailable. If available, click to choose a public meetup point in Chennai or nearby suburbs."})]})}
 `;
 
 const hadFeatureMap = bundle.includes("function LendLoopMap(");
@@ -38,8 +38,8 @@ bundle = bundle.replace(
 );
 if (hadFeatureMap) {
   bundle = bundle.replace(
-    'children:"Pickup & Return Meetup Location"}),h.jsx("input",{type:"text",value:P',
     'children:"Public Pickup & Return Meetup Location"}),h.jsx("input",{type:"text",value:P',
+    'children:"Meetup Location (Optional)"}),h.jsx("input",{type:"text",value:P',
   );
 }
 bundle = bundle.replace(
@@ -108,16 +108,41 @@ const replacements = [
     search:
       'h.jsxs("div",{className:"space-y-1.5",children:[h.jsx("label",{className:"text-xs font-bold text-zinc-900 dark:text-white",children:"Pickup & Return Meetup Location"}),h.jsx("input",{type:"text",value:P,onChange:V=>M(V.target.value),placeholder:"e.g., Mission Bay Library Lobby or Caltrain Station",className:"w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-900 dark:text-white"})]})',
     replace:
-      'h.jsxs("div",{className:"space-y-2",children:[h.jsx("label",{className:"text-xs font-bold text-zinc-900 dark:text-white",children:"Public Pickup & Return Meetup Location"}),h.jsx("input",{type:"text",value:P,onChange:V=>M(V.target.value),placeholder:"e.g., Chennai Central Metro Station entrance",className:"w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-900 dark:text-white"}),h.jsx(LendLoopMap,{coordinates:pickupCoordinates,onSelect:setPickupCoordinates})]})',
+      'h.jsxs("div",{className:"space-y-2",children:[h.jsx("label",{className:"text-xs font-bold text-zinc-900 dark:text-white",children:"Meetup Location (Optional)"}),h.jsx("input",{type:"text",value:P,onChange:V=>M(V.target.value),placeholder:"e.g., Chennai Central Metro Station entrance",className:"w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-900 dark:text-white"}),h.jsx(LendLoopMap,{coordinates:pickupCoordinates,onSelect:setPickupCoordinates})]})',
     doneMarker: 'h.jsx(LendLoopMap,{coordinates:pickupCoordinates,onSelect:setPickupCoordinates})',
+  },
+  {
+    name: "make meetup map selection optional",
+    search:
+      "Click the map to place a meetup pin in Chennai or nearby suburbs.",
+    replace:
+      "Map pin is optional while location services are unavailable. If available, click to choose a public meetup point in Chennai or nearby suburbs.",
+    doneMarker:
+      "Map pin is optional while location services are unavailable.",
   },
   {
     name: "require exactly three uploaded product photos",
     search:
       'onClick:()=>{if(u===1&&!p.trim()){alert("Please enter a product title.");return}m(V=>V+1)}',
     replace:
-      'onClick:()=>{if(u===1&&!p.trim()){alert("Please enter a product title.");return}if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}if(u===2&&(!P.trim()||!pickupCoordinates)){alert("Enter a public meetup name and select its map pin.");return}m(V=>V+1)}',
+      'onClick:()=>{if(u===1&&!p.trim()){alert("Please enter a product title.");return}if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}m(V=>V+1)}',
     doneMarker: 'if(u===2&&H.length!==3)',
+  },
+  {
+    name: "remove required meetup location check",
+    search:
+      'if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}if(u===2&&(!P.trim()||!pickupCoordinates)){alert("Enter a public meetup name and select its map pin.");return}',
+    replace:
+      'if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}',
+    doneMarker: 'if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}',
+  },
+  {
+    name: "remove required meetup pin selection from product steps",
+    search:
+      'if(u===2&&!pickupCoordinates){alert("Select a pickup point on the map.");return}',
+    replace: "",
+    doneMarker:
+      'if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}m(V=>V+1)',
   },
   {
     name: "persist uploaded product photos and map pin",
@@ -126,6 +151,21 @@ const replacements = [
     replace:
       'Y=async()=>{if(isPublishing)return;if(!p.trim()||!A.trim()){alert("Please provide a title and description.");return}if(H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}if(!P.trim()||!pickupCoordinates){alert("Enter a public meetup name and select its map pin.");return}setIsPublishing(!0);try{const images=await uploadProductImages(H,a.id);t({title:p,description:A,category:C,brand:v||"Generic",images,condition:L,conditionNotes:ce||`${L} condition, thoroughly tested.`,conditionChecklist:me,pricePerDay:Se,pricePerWeek:Ee,securityDeposit:T,location:a.location||"Chennai, Tamil Nadu",distanceKm:1.2,isAvailable:!0,usageRules:j,includedAccessories:at,pickupLocation:P,pickupCoordinates,cancellationPolicy:"Flexible: Cancel anytime up to 24 hours prior for 100% refund.",status:"active"});e()}catch(error){console.error("Product publishing failed:",error);alert(`Could not publish product: ${error.message||"Please check your connection and try again."}`)}finally{setIsPublishing(!1)}}',
     doneMarker: "Y=async()=>{if(isPublishing)return;",
+  },
+  {
+    name: "remove required meetup location check when publishing",
+    search:
+      'if(!P.trim()||!pickupCoordinates){alert("Enter a public meetup name and select its map pin.");return}',
+    replace: "",
+    doneMarker: "Y=async()=>{if(isPublishing)return;",
+  },
+  {
+    name: "remove required meetup pin selection when publishing",
+    search:
+      'if(!pickupCoordinates){alert("Select a pickup point on the map.");return}',
+    replace: "",
+    doneMarker:
+      'if(H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}setIsPublishing(!0);try',
   },
   {
     name: "make photo removal touch accessible",
@@ -159,6 +199,14 @@ const replacements = [
     replace:
       'h.jsxs("div",{className:"p-3.5 rounded-xl bg-zinc-100/70 dark:bg-zinc-800/70 text-xs text-zinc-700 dark:text-zinc-300 flex items-start gap-2",children:[h.jsx(kB,{className:"w-4 h-4 text-emerald-600 shrink-0 mt-0.5"}),h.jsxs("div",{className:"flex-1 space-y-2",children:[h.jsxs("div",{children:[h.jsx("strong",{children:"Designated Meetup Zone:"})," ",i.pickupLocation]}),i.pickupLocation&&h.jsx(LendLoopMap,{coordinates:i.pickupCoordinates,address:i.pickupLocation,readOnly:!0})]})]})',
     doneMarker: 'i.pickupLocation&&h.jsx(LendLoopMap,{coordinates:i.pickupCoordinates,address:i.pickupLocation,readOnly:!0})',
+  },
+  {
+    name: "show fallback when meetup location is omitted",
+    search:
+      'h.jsx("strong",{children:"Designated Meetup Zone:"})," ",i.pickupLocation]}),i.pickupLocation&&h.jsx(LendLoopMap,',
+    replace:
+      'h.jsx("strong",{children:"Designated Meetup Zone:"})," ",i.pickupLocation||"To be arranged"]}),i.pickupLocation&&h.jsx(LendLoopMap,',
+    doneMarker: 'i.pickupLocation||"To be arranged"',
   },
   {
     name: "open chat full screen",
