@@ -422,6 +422,12 @@ replaceBundleSegment(
   'je=async Y=>{const V=g.find(De=>De.id===Y.productId)',
 );
 replaceBundleText(
+  "pickupCoordinates:V.pickupCoordinates,ownerId:",
+  "pickupCoordinates:V.pickupCoordinates??null,ownerId:",
+  "pickupCoordinates:V.pickupCoordinates??null,ownerId:",
+  "default missing pickup coordinates in rental writes",
+);
+replaceBundleText(
   'N=()=>{if(H){alert("You cannot rent your own listed product.");return}ce(!0);try{const Ie=u({productId:i.id,startDate:D,endDate:F,totalDays:Ee,dailyPrice:R,subtotal:T,securityDeposit:k,platformFee:P,totalAmount:M});ce(!1),r(Ie.id)}catch(Ie){ce(!1),alert(Ie.message||"Failed to create rental request")}}',
   'N=async()=>{if(H){alert("You cannot rent your own listed product.");return}ce(!0);try{const Ie=await u({productId:i.id,startDate:D,endDate:F,totalDays:Ee,dailyPrice:R,subtotal:T,securityDeposit:k,platformFee:P,totalAmount:M});ce(!1),r(Ie.id)}catch(Ie){ce(!1),console.error("Rental request failed:",Ie),alert(Ie.message||"Failed to create rental request")}}',
   'N=async()=>{if(H){alert("You cannot rent your own listed product.");return}ce(!0);try{const Ie=await u(',
