@@ -103,14 +103,14 @@ const replacements = [
       'h.jsx("span",{className:"text-[11px] text-zinc-400 block mb-1.5",children:"Click any sample preset or paste an image URL:"}),h.jsx("div",{className:"flex flex-wrap gap-1.5",children:Qe.map((V,ne)=>h.jsxs("button",{type:"button",onClick:()=>rt(V.url),className:"text-[11px] px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-emerald-50 text-zinc-700 dark:text-zinc-300 hover:text-emerald-700 border border-zinc-200 dark:border-zinc-700 transition",children:["+ ",V.label]},ne))})',
     replace:
       'h.jsx("span",{className:"text-[11px] text-zinc-400 block mb-1.5",children:"Upload exactly 3 original photos. Minimum 1024 × 768 pixels; JPEG, PNG, or WebP."}),h.jsx("input",{type:"file",accept:"image/jpeg,image/png,image/webp",multiple:!0,disabled:H.length>=3,onChange:async V=>{const ne=Array.from(V.target.files||[]);V.target.value="";try{const pe=await prepareProductImageFiles(ne,H.length);N(be=>[...be,...pe])}catch(pe){alert(pe.message)}},className:"w-full text-xs text-zinc-700 dark:text-zinc-300 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white"})',
-    doneMarker: 'children:"Upload exactly 3 original photos.',
+    doneMarker: 'children:"Upload at least 1 photo (up to 3).',
   },
   {
     name: "remove URL based product photos",
     search:
       'h.jsxs("div",{className:"flex gap-2 pt-1",children:[h.jsx("input",{type:"text",value:Ie,onChange:V=>$e(V.target.value),placeholder:"https://images.unsplash.com/...",className:"flex-1 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs"}),h.jsx("button",{type:"button",onClick:()=>rt(Ie),className:"px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold",children:"Add Image"})]})',
     replace: "null",
-    doneMarker: 'children:"Upload exactly 3 original photos.',
+    doneMarker: 'children:"Upload at least 1 photo (up to 3).',
   },
   {
     name: "add meetup map picker",
@@ -135,7 +135,7 @@ const replacements = [
       'onClick:()=>{if(u===1&&!p.trim()){alert("Please enter a product title.");return}m(V=>V+1)}',
     replace:
       'onClick:()=>{if(u===1&&!p.trim()){alert("Please enter a product title.");return}if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}m(V=>V+1)}',
-    doneMarker: 'if(u===2&&H.length!==3)',
+    doneMarker: 'if(u===2&&H.length<1)',
   },
   {
     name: "remove required meetup location check",
@@ -143,7 +143,7 @@ const replacements = [
       'if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}if(u===2&&(!P.trim()||!pickupCoordinates)){alert("Enter a public meetup name and select its map pin.");return}',
     replace:
       'if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}',
-    doneMarker: 'if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}',
+    doneMarker: 'if(u===2&&H.length<1){alert("Upload at least 1 high-quality product photo.");return}',
   },
   {
     name: "remove required meetup pin selection from product steps",
@@ -151,7 +151,7 @@ const replacements = [
       'if(u===2&&!pickupCoordinates){alert("Select a pickup point on the map.");return}',
     replace: "",
     doneMarker:
-      'if(u===2&&H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}m(V=>V+1)',
+      'if(u===2&&H.length<1){alert("Upload at least 1 high-quality product photo.");return}m(V=>V+1)',
   },
   {
     name: "persist uploaded product photos and map pin",
@@ -190,7 +190,7 @@ const replacements = [
       'if(!pickupCoordinates){alert("Select a pickup point on the map.");return}',
     replace: "",
     doneMarker:
-      'if(H.length!==3){alert("Upload exactly 3 high-quality product photos.");return}setIsPublishing(!0);setUploadProgress(0);try',
+      'if(H.length<1){alert("Upload at least 1 high-quality product photo.");return}setIsPublishing(!0);setUploadProgress(0);try',
   },
   {
     name: "make photo removal touch accessible",
@@ -356,6 +356,21 @@ for (const { name, search, replace, doneMarker } of replacements) {
     );
   }
   bundle = bundle.replace(search, replace);
+}
+
+const singlePhotoReplacements = [
+  [
+    "Upload exactly 3 original photos.",
+    "Upload at least 1 photo (up to 3).",
+  ],
+  ["H.length!==3", "H.length<1"],
+  [
+    "Upload exactly 3 high-quality product photos.",
+    "Upload at least 1 high-quality product photo.",
+  ],
+];
+for (const [search, replace] of singlePhotoReplacements) {
+  bundle = bundle.split(search).join(replace);
 }
 
 writeFileSync(bundlePath, bundle);

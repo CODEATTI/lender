@@ -73,7 +73,7 @@ async function compressImage(image) {
 
 export async function prepareProductImageFiles(files, existingCount) {
   if (existingCount + files.length > 3) {
-    throw new Error("A product must have exactly three images. Remove an image before choosing more.");
+    throw new Error("A product can have up to three images. Remove an image before choosing more.");
   }
 
   const prepared = [];
@@ -98,8 +98,8 @@ export async function prepareProductImageFiles(files, existingCount) {
 }
 
 export async function uploadProductImages(imageDataUrls, userId, onProgress = () => {}) {
-  if (imageDataUrls.length !== 3) {
-    throw new Error("Exactly three product images are required.");
+  if (imageDataUrls.length < 1) {
+    throw new Error("At least one product image is required.");
   }
   if (!auth.currentUser || auth.currentUser.uid !== userId) {
     throw new Error("Sign in again before uploading product images.");
