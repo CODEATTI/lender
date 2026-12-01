@@ -11,6 +11,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 import { auth, db } from "../firebase.js";
 
@@ -118,6 +119,19 @@ export function subscribeToCollection(collectionName, onChange) {
 
 export async function setDocument(collectionName, documentId, data) {
   await setDoc(doc(db, collectionName, documentId), data, { merge: true });
+}
+
+export async function commitDocumentWrites(writes) {
+  const batch = writeBatch(db);
+  for (const { collectionName, documentId, data, operation } of writes) {
+    const reference = doc(db, collectionName, documentId);
+    if (operation === "update") {
+      batch.update(reference, data);
+    } else {
+      batch.set(reference, data, { merge: true });
+    }
+  }
+  await batch.commit();
 }
 
 export async function updateDocument(collectionName, documentId, data) {

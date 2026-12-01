@@ -1,4 +1,5 @@
 export {
+  commitDocumentWrites,
   setDocument,
   subscribeToCollection,
   syncLogin,

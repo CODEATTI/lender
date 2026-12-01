@@ -373,4 +373,121 @@ for (const [search, replace] of singlePhotoReplacements) {
   bundle = bundle.split(search).join(replace);
 }
 
+if (!bundle.includes("function saveAppDocuments(")) {
+  bundle =
+    'function saveAppDocuments(writes){return import("./firestore-Bq0YQSDv.js").then(({commitDocumentWrites})=>commitDocumentWrites(writes))}\n' +
+    bundle;
+}
+
+function replaceBundleSegment(startMarker, endMarker, replacement, doneMarker) {
+  if (bundle.includes(doneMarker)) return;
+  const start = bundle.indexOf(startMarker);
+  const end = bundle.indexOf(endMarker, start + startMarker.length);
+  if (
+    start < 0 ||
+    end < 0 ||
+    bundle.indexOf(startMarker, start + startMarker.length) >= 0
+  ) {
+    throw new Error(`Could not replace bundle segment "${startMarker}".`);
+  }
+  bundle = bundle.slice(0, start) + replacement + bundle.slice(end);
+}
+
+function replaceBundleText(search, replace, doneMarker, name) {
+  if (bundle.includes(doneMarker)) return;
+  const occurrences = bundle.split(search).length - 1;
+  if (occurrences !== 1) {
+    throw new Error(`Could not apply "${name}": expected one match, found ${occurrences}.`);
+  }
+  bundle = bundle.replace(search, replace);
+}
+
+replaceBundleSegment(
+  "Ie=Y=>{",
+  ",$e=",
+  `Ie=async Y=>{const V={...Y,id:"prod_"+crypto.randomUUID(),ownerId:r.id,ownerName:r.name,ownerAvatar:r.avatar,ownerVerification:r.verificationLevel,ownerRating:r.rating,ownerTrustScore:r.trustScore,ownerCompletedRentals:r.completedRentals,viewsCount:1,rentalCount:0,createdAt:new Date().toISOString().split("T")[0],status:"active"},ne={id:"notif_"+crypto.randomUUID(),userId:r.id,senderId:r.id,title:"Listing Published Successfully",message:'Your "'+V.title+'" is now live and available for rental requests.',type:"request",read:!1,timestamp:new Date().toISOString()};await saveAppDocuments([{collectionName:"products",documentId:V.id,data:V},{collectionName:"notifications",documentId:ne.id,data:ne}]);C(pe=>[V,...pe]);Se(pe=>[ne,...pe]);return V}`,
+  'Ie=async Y=>{const V={...Y,id:"prod_"+crypto.randomUUID()',
+);
+replaceBundleText(
+  ");t({title:p,description:A,category:C",
+  ");await t({title:p,description:A,category:C",
+  ");await t({title:p,description:A,category:C",
+  "await product persistence before completing publication",
+);
+
+replaceBundleSegment(
+  "je=Y=>{",
+  ",ke=",
+  `je=async Y=>{const V=g.find(De=>De.id===Y.productId);if(!V)throw new Error("Product not found");const ne=Math.floor(1e5+Math.random()*9e5).toString(),pe=Math.floor(1e5+Math.random()*9e5).toString(),be={id:"rent_"+crypto.randomUUID(),productId:V.id,productTitle:V.title,productImage:V.images[0]||"https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800",productCategory:V.category,pickupLocation:V.pickupLocation,pickupCoordinates:V.pickupCoordinates,ownerId:V.ownerId,ownerName:V.ownerName,ownerAvatar:V.ownerAvatar,borrowerId:r.id,borrowerName:r.name,borrowerAvatar:r.avatar,borrowerVerification:r.verificationLevel,borrowerRating:r.rating,borrowerTrustScore:r.trustScore,startDate:Y.startDate,endDate:Y.endDate,totalDays:Y.totalDays,dailyPrice:Y.dailyPrice,subtotal:Y.subtotal,securityDeposit:Y.securityDeposit,platformFee:Y.platformFee,totalAmount:Y.totalAmount,status:"requested",pickupCode:ne,returnCode:pe,beforeRentalPhotos:[],afterRentalPhotos:[],borrowerReviewed:!1,ownerReviewed:!1,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()},Re={id:"notif_"+crypto.randomUUID(),userId:V.ownerId,senderId:r.id,title:"New Rental Request!",message:r.name+' requested to rent "'+V.title+'" ('+Y.totalDays+" days).",type:"request",rentalId:be.id,read:!1,timestamp:"Just now"},Ve={id:"notif_"+crypto.randomUUID(),userId:r.id,senderId:r.id,title:"Rental Request Sent",message:'Your request for "'+V.title+'" is sent to '+V.ownerName+" for approval.",type:"request",rentalId:be.id,read:!1,timestamp:"Just now"};await saveAppDocuments([{collectionName:"rentals",documentId:be.id,data:be},{collectionName:"notifications",documentId:Re.id,data:Re},{collectionName:"notifications",documentId:Ve.id,data:Ve}]);v(De=>[be,...De]);Se(De=>[Ve,...De]);return be}`,
+  'je=async Y=>{const V=g.find(De=>De.id===Y.productId)',
+);
+replaceBundleText(
+  'N=()=>{if(H){alert("You cannot rent your own listed product.");return}ce(!0);try{const Ie=u({productId:i.id,startDate:D,endDate:F,totalDays:Ee,dailyPrice:R,subtotal:T,securityDeposit:k,platformFee:P,totalAmount:M});ce(!1),r(Ie.id)}catch(Ie){ce(!1),alert(Ie.message||"Failed to create rental request")}}',
+  'N=async()=>{if(H){alert("You cannot rent your own listed product.");return}ce(!0);try{const Ie=await u({productId:i.id,startDate:D,endDate:F,totalDays:Ee,dailyPrice:R,subtotal:T,securityDeposit:k,platformFee:P,totalAmount:M});ce(!1),r(Ie.id)}catch(Ie){ce(!1),console.error("Rental request failed:",Ie),alert(Ie.message||"Failed to create rental request")}}',
+  'N=async()=>{if(H){alert("You cannot rent your own listed product.");return}ce(!0);try{const Ie=await u(',
+  "await rental persistence before confirming a request",
+);
+
+replaceBundleSegment(
+  "ke=(Y,V)=>{",
+  ",nt=",
+  `ke=(Y,V)=>{const ne=E.find(Ve=>Ve.id===Y);if(!ne)return;const updatedAt=new Date().toISOString();v(Ve=>Ve.map(De=>De.id===Y?{...De,status:V,updatedAt}:De));let pe="",be="",Re=ne.borrowerId;V==="accepted"?(pe="Rental Request Accepted!",be=ne.ownerName+' accepted your request for "'+ne.productTitle+'". Complete payment/deposit to confirm escrow.',Re=ne.borrowerId):V==="paid"?(pe="Payment & Escrow Deposit Confirmed",be="Security deposit and rental payment secured in LendLoop Escrow. Ready for pickup!",Re=ne.ownerId):V==="handover_ready"?(pe="Pickup Verification Code Ready",be="Meet "+ne.ownerName+" to inspect item condition and enter 6-digit pickup code.",Re=ne.borrowerId):V==="active"?(pe="Handover Complete - Rental Active!",be="6-digit pickup code verified. Item is now in active rental.",Re=ne.borrowerId):V==="returned"?(pe="Return Verification Confirmed",be="Item handed back successfully. Please confirm condition inspection and settlement.",Re=ne.ownerId):V==="completed"?(pe="Rental Completed & Security Deposit Released",be="Transaction finalized! Security deposit of "+N(ne.securityDeposit)+" returned to borrower. Please leave a rating!",Re=ne.borrowerId,t(Ve=>Ve.map(De=>{if(De.id===ne.borrowerId||De.id===ne.ownerId){const st=De.completedRentals+1,qt=Math.min(99,De.trustScore+1);return{...De,completedRentals:st,trustScore:qt,verificationLevel:st>=5?"trusted":De.verificationLevel}}return De}))):V==="declined"&&(pe="Rental Request Declined",be=ne.ownerName+" was unable to accept this booking request.",Re=ne.borrowerId);const writes=[{collectionName:"rentals",documentId:Y,data:{status:V,updatedAt},operation:"update"}];if(pe){const notification={id:"notif_"+crypto.randomUUID(),userId:Re,senderId:r.id,title:pe,message:be,type:"code",rentalId:Y,read:!1,timestamp:"Just now"};writes.push({collectionName:"notifications",documentId:notification.id,data:notification});if(notification.userId===r.id)Se(Ve=>[notification,...Ve])}saveAppDocuments(writes).catch(error=>console.error("Failed to persist rental status and notification:",error))}`,
+  "ke=(Y,V)=>{const ne=E.find(Ve=>Ve.id===Y);if(!ne)return;const updatedAt=new Date().toISOString();",
+);
+
+replaceBundleSegment(
+  "ze=Y=>{",
+  ",an=",
+  `ze=Y=>{const V={id:"rev_"+crypto.randomUUID(),rentalId:Y.rentalId,reviewerId:r.id,reviewerName:r.name,reviewerAvatar:r.avatar,reviewerRole:Y.reviewerRole,reviewedUserId:Y.reviewedUserId,rating:Y.rating,categories:Y.categories,comment:Y.comment,createdAt:new Date().toISOString()},notification={id:"notif_"+crypto.randomUUID(),userId:Y.reviewedUserId,senderId:r.id,title:"New Review Received! ★",message:r.name+" left you a "+Y.rating+'-star review: "'+Y.comment.substring(0,60)+'..."',type:"review",rentalId:Y.rentalId,read:!1,timestamp:"Just now"};A(ne=>[V,...ne]);v(ne=>ne.map(pe=>pe.id===Y.rentalId?Y.reviewerRole==="borrower"?{...pe,borrowerReviewed:!0}:{...pe,ownerReviewed:!0}:pe));t(ne=>ne.map(pe=>{if(pe.id===Y.reviewedUserId){const be=pe.reviewCount+1,Re=Number(((pe.rating*pe.reviewCount+Y.rating)/be).toFixed(2)),Ve=Math.min(100,Math.round(pe.trustScore+(Y.rating>=4?2:-5)));return{...pe,rating:Re,reviewCount:be,trustScore:Ve}}return pe}));if(notification.userId===r.id)Se(ne=>[notification,...ne]);saveAppDocuments([{collectionName:"reviews",documentId:V.id,data:V},{collectionName:"notifications",documentId:notification.id,data:notification}]).catch(error=>console.error("Failed to persist review and notification:",error))}`,
+  'ze=Y=>{const V={id:"rev_"+crypto.randomUUID()',
+);
+
+replaceBundleSegment(
+  "an=(Y,V,ne,pe)=>{",
+  ",j=",
+  `an=async(Y,V,ne,pe)=>{const be=[r.id,Y].sort().join("_"),Re={id:"msg_"+crypto.randomUUID(),conversationId:"conv_"+be,senderId:r.id,senderName:r.name,receiverId:Y,rentalId:ne,productTitle:pe,message:V,timestamp:new Date().toISOString(),read:!1},Ve={id:"notif_"+crypto.randomUUID(),userId:Y,senderId:r.id,title:"Message from "+r.name,message:V.length>70?V.substring(0,70)+"...":V,type:"message",rentalId:ne,productTitle:pe,read:!1,timestamp:new Date().toISOString()};await saveAppDocuments([{collectionName:"messages",documentId:Re.id,data:Re},{collectionName:"notifications",documentId:Ve.id,data:Ve}]);ce(De=>[...De,Re]);if(Ve.userId===r.id)Se(De=>[Ve,...De]);return Re}`,
+  'an=async(Y,V,ne,pe)=>{const be=[r.id,Y].sort().join("_"),Re={id:"msg_"+crypto.randomUUID()',
+);
+replaceBundleText(
+  'const F=L=>{L.trim()&&(l(i,L.trim(),e),g(""))};',
+  'const F=async L=>{if(!L.trim())return;try{await l(i,L.trim(),e);g("")}catch(error){console.error("Message send failed:",error);alert("Message could not be sent. Please try again.")}};',
+  "const F=async L=>{if(!L.trim())return;try{await l(i,L.trim(),e);",
+  "wait for message delivery before clearing the composer",
+);
+
+replaceBundleSegment(
+  "j=Y=>{",
+  ",de=",
+  `j=Y=>{const pending=W.filter(ne=>ne.receiverId===r.id&&ne.senderId===Y&&!ne.read);if(pending.length===0)return;ce(ne=>ne.map(pe=>pe.receiverId===r.id&&pe.senderId===Y?{...pe,read:!0}:pe));saveAppDocuments(pending.map(message=>({collectionName:"messages",documentId:message.id,data:{read:!0},operation:"update"}))).catch(error=>console.error("Could not mark messages read:",error))}`,
+  'j=Y=>{const pending=W.filter(ne=>ne.receiverId===r.id&&ne.senderId===Y&&!ne.read);',
+);
+
+replaceBundleSegment(
+  "de=Y=>{",
+  ",Le=",
+  `de=Y=>{const notification=we.find(ne=>ne.id===Y);if(!notification||notification.read)return;Se(V=>V.map(ne=>ne.id===Y?{...ne,read:!0}:ne));saveAppDocuments([{collectionName:"notifications",documentId:Y,data:{read:!0},operation:"update"}]).catch(error=>console.error("Could not mark notification read:",error))}`,
+  'de=Y=>{const notification=we.find(ne=>ne.id===Y);',
+);
+
+replaceBundleSegment(
+  "Le=()=>{",
+  ",Pe=",
+  `Le=()=>{const unread=we.filter(notification=>!notification.read);if(unread.length===0)return;Se(V=>V.map(ne=>({...ne,read:!0})));saveAppDocuments(unread.map(notification=>({collectionName:"notifications",documentId:notification.id,data:{read:!0},operation:"update"}))).catch(error=>console.error("Could not mark notifications read:",error))}`,
+  "Le=()=>{const unread=we.filter(notification=>!notification.read);",
+);
+
+replaceBundleSegment(
+  "Pe=Y=>{",
+  ",Qe=",
+  `Pe=Y=>{var ne;const V={id:"disp_"+crypto.randomUUID(),rentalId:Y.rentalId,productTitle:Y.productTitle,reporterId:r.id,reporterName:r.name,reporterRole:r.id===((ne=E.find(pe=>pe.id===Y.rentalId))==null?void 0:ne.borrowerId)?"borrower":"owner",accusedId:Y.accusedId,accusedName:Y.accusedName,reason:Y.reason,description:Y.description,evidencePhotos:Y.evidencePhotos,status:"submitted",createdAt:new Date().toISOString()},adminNotification={id:"notif_"+crypto.randomUUID(),userId:"user_admin",senderId:r.id,title:"New Dispute Submitted",message:r.name+' reported issue for "'+Y.productTitle+'": '+Y.reason,type:"dispute",rentalId:Y.rentalId,read:!1,timestamp:"Just now"},accusedNotification={id:"notif_"+crypto.randomUUID(),userId:Y.accusedId,senderId:r.id,title:"Dispute Notice Opened",message:'An issue was flagged for rental "'+Y.productTitle+'". LendLoop Trust team is reviewing.',type:"dispute",rentalId:Y.rentalId,read:!1,timestamp:"Just now"};L(pe=>[V,...pe]);v(pe=>pe.map(be=>be.id===Y.rentalId?{...be,status:"disputed",disputeId:V.id}:be));Se(pe=>[...(adminNotification.userId===r.id?[adminNotification]:[]),...(accusedNotification.userId===r.id?[accusedNotification]:[]),...pe]);saveAppDocuments([{collectionName:"notifications",documentId:adminNotification.id,data:adminNotification},{collectionName:"notifications",documentId:accusedNotification.id,data:accusedNotification}]).catch(error=>console.error("Failed to persist dispute notifications:",error))}`,
+  'Pe=Y=>{var ne;const V={id:"disp_"+crypto.randomUUID()',
+);
+
+replaceBundleSegment(
+  "rt=(Y,V)=>{",
+  ",ut=",
+  `rt=(Y,V)=>{t(ne=>ne.map(pe=>pe.id===Y?{...pe,verificationLevel:"verified",trustScore:Math.min(100,pe.trustScore+10),badges:[...new Set([...pe.badges,"✓ Identity Verified","✓ "+V+" Verified"])],identityDocSubmitted:!0}:pe));const notification={id:"notif_"+crypto.randomUUID(),userId:Y,senderId:r.id,title:"Profile Verified! ✓",message:"Congratulations! Your identity document ("+V+") was reviewed and verified. Your Trust Score increased to +10!",type:"accepted",read:!1,timestamp:"Just now"};if(notification.userId===r.id)Se(ne=>[notification,...ne]);saveAppDocuments([{collectionName:"notifications",documentId:notification.id,data:notification}]).catch(error=>console.error("Failed to persist verification notification:",error))}`,
+  'rt=(Y,V)=>{t(ne=>ne.map(pe=>pe.id===Y?',
+);
+
 writeFileSync(bundlePath, bundle);
